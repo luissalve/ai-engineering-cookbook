@@ -1,46 +1,114 @@
-# AI Engineering Cookbook
+<img src="https://raw.githubusercontent.com/luissalve/luissalve/main/assets/miami.jpg" width="100%" alt="A sound wave merges into the Miami skyline, reflected in the water at night.">
 
-A small, browsable library of production-AI patterns — each one self-contained, runnable, and written to be read in five minutes.
+<h1 align="center">AI Engineering Cookbook</h1>
 
-## Why this exists
+<p align="center">
+  <strong>Four independent examples in Python and TypeScript</strong><br>
+  <a href="./eval-harness/">Evaluation</a> &nbsp;·&nbsp;
+  <a href="./mcp-server-boilerplate/">MCP</a> &nbsp;·&nbsp;
+  <a href="./rag-pgvector/">Retrieval</a> &nbsp;·&nbsp;
+  <a href="./voice-agent-skeleton/">Voice</a>
+</p>
 
-Most public AI examples are either full frameworks (too much to read) or single-file hacks (too little to trust).
-This cookbook sits in the middle: each pattern is small enough to read top-to-bottom yet complete enough to show the real shape of the problem — including the "gotcha" it solves.
-It's a v1 scaffold: working skeletons and clear, honest extension points, not a finished product.
+Start with a test you can run without an API key. Then explore how a tool validates its input, how a database retrieves passages, or how a voice app answers an incoming webhook. Each folder has its own setup.
 
-## Patterns
+## Run your first evaluation
 
-| Pattern | Language | What it demonstrates | How to run it offline | Status |
-|---|---|---|---|---|
-| [`rag-pgvector/`](./rag-pgvector/) | Python | Chunk → embed → store → retrieve pipeline over Postgres + pgvector, with overlapping chunks and `(source, chunk_index)` metadata for citeable retrieval | `pip install psycopg2-binary numpy`<br>`export DATABASE_URL="postgresql://user:pass@localhost:5432/ragdb"`<br>`python rag.py` | working |
-| [`mcp-server-boilerplate/`](./mcp-server-boilerplate/) | TypeScript | Minimal Model Context Protocol server: one tool (`echo_upper`) registered with a `zod` input schema, validated before the handler runs, served over stdio | `npm install`<br>`npm run build`<br>`npm start` | working |
-| [`voice-agent-skeleton/`](./voice-agent-skeleton/) | Python | FastAPI webhook bridging an incoming Twilio call to a voice agent — `POST /twilio/incoming-call` returns TwiML, `POST /elevenlabs/signed-url` issues a short-lived signed WebSocket URL. Described from README; `main.py` is not part of the public snapshot | `pip install fastapi uvicorn httpx`<br>`cp .env.example .env`<br>`uvicorn main:app --reload --port 8000` | scaffold |
-| [`eval-harness/`](./eval-harness/) | Python | Tiny eval loop: `(input, expected_contains)` cases, a substring scorer, a pass/fail report with a pass rate. No API key required — the system under test is a stub | `python eval.py` | working |
+With Python 3.9 or later, run these commands in a terminal.
 
-## How the patterns fit together
-
-These four are designed to compose. `rag-pgvector` ingests documents and exposes grounded retrieval. `mcp-server-boilerplate` exposes tools — including that retrieval — to any MCP-compatible LLM client over a standard protocol instead of a bespoke API. `voice-agent-skeleton` brings the same agent into a phone-call channel using Twilio for telephony and a per-call signed URL for the voice agent. `eval-harness` runs a regression check against any of the above so a prompt change or model swap can't silently degrade known cases. Every box in the diagram below is a folder in this repo.
-
-```mermaid
-flowchart LR
-    Docs[Documents] --> RAG[rag-pgvector<br/>chunk + embed + retrieve]
-    RAG --> Agent[Agent tools<br/>exposed via MCP]
-    Agent --> Voice[voice-agent-skeleton<br/>Twilio + voice channel]
-    Agent --> Evals[eval-harness<br/>regression checks]
+```sh
+git clone https://github.com/luissalve/ai-engineering-cookbook.git
+cd ai-engineering-cookbook
+python eval-harness/eval.py
 ```
 
-## Conventions
+The [evaluation loop](./eval-harness/eval.py) prints each input, the fixed response and the expected terms. The last line should read `Result: 3/3 passed (100%)`.
 
-- **Self-contained.** No pattern imports from another. Copy one folder into your project and adapt.
-- **`.env.example` only.** Any required credential is documented in the pattern's README and supplied via environment variables; no secret is ever hardcoded.
-- **No shared state.** Each pattern has its own dependencies, its own runtime, its own tests. There is no cross-pattern dependency graph.
-- **Tests live next to code.** When a pattern has tests, they sit inside the pattern's folder so the folder stays copy-pasteable.
-- **Honest about scope.** Every README states plainly what's simplified and what a real deployment would still need to add.
+**What does a pass mean?** The scorer accepts any one expected term, ignoring case. In the summary example, a response containing only `pgvector` passes even if it omits `Postgres`. Try changing `any` to `all` in `score()` and see what happens to the case with three alternative refusal phrases.
 
-## Status & roadmap
+<details>
+<summary><strong>Run the six Python tests</strong></summary>
 
-This is a **v1 scaffold** — one commit per pattern, illustrative skeletons only. The next commits the maintainer plans to land are listed in [`CHANGELOG-PROPOSAL.md`](./CHANGELOG-PROPOSAL.md). In short: add a real pytest suite for `eval-harness`, add a Node test for `mcp-server-boilerplate`, add a CI matrix that exercises every pattern, and add a new high-signal pattern proposal.
+Use a virtual environment at the repository root.
 
-## License
+```sh
+python -m pip install -r eval-harness/requirements-dev.txt
+python -m pytest -q eval-harness/tests/test_eval.py
+```
 
-MIT — see [LICENSE](./LICENSE). Copy, adapt, and reuse freely.
+The [tests](./eval-harness/tests/test_eval.py) cover matching, a deliberate mismatch and the printed report. The demo itself only prints a summary, so use the tests when you need a failing exit status.
+
+</details>
+
+## Explore the other recipes
+
+### [MCP tool server](./mcp-server-boilerplate/) · `TypeScript`
+
+Send `{"text":"Miami"}` to `echo_upper` and the server returns `MIAMI`. An empty string produces a validation error. Follow the [Zod schema and handler](./mcp-server-boilerplate/src/server.ts) to see what happens before the tool runs.
+
+<details>
+<summary><strong>Start the server locally</strong></summary>
+
+With Node.js 20 or later, start at the repository root.
+
+```sh
+cd mcp-server-boilerplate
+npm install
+npm run build
+npm start
+```
+
+The server waits for a Model Context Protocol (MCP) client on standard input and output. To connect a client, have it launch `node` with the absolute path to `dist/server.js` as its argument.
+
+</details>
+
+### [Passage retrieval](./rag-pgvector/) · `Python` `PostgreSQL`
+
+The [chunking function](./rag-pgvector/rag.py) normalizes whitespace and splits text into 400-character windows. Each window starts 320 characters after the last one, so adjacent passages share 80 characters.
+
+<img src="./assets/chunk-overlap.svg" width="100%" alt="In a 600-character document, the first chunk spans offsets 0 to 400 and the second 320 to 600, with exclusive end offsets. They share 80 characters.">
+
+Each result includes its source, chunk index and cosine distance. The example uses synthetic eight-dimensional vectors to demonstrate storage and retrieval. Use a trained embedding model to evaluate relevance.
+
+<details>
+<summary><strong>Prepare a local pgvector database</strong></summary>
+
+Use a disposable PostgreSQL database with pgvector installed. Run the setup SQL at the top of [rag.py](./rag-pgvector/rag.py) to enable the extension and create the `chunks` table with a `vector(8)` column. Set `DATABASE_URL` in your shell, then run these commands from the repository root.
+
+```sh
+python -m pip install psycopg2-binary
+python rag-pgvector/rag.py
+```
+
+Each run inserts the sample document again.
+
+</details>
+
+### [Voice webhooks](./voice-agent-skeleton/) · `Python` `FastAPI`
+
+The [FastAPI app](./voice-agent-skeleton/main.py) returns TwiML for an incoming Twilio call and has a separate endpoint for requesting a signed ElevenLabs URL. You can check `GET /health` locally without either provider.
+
+<details>
+<summary><strong>Check the app without making a call</strong></summary>
+
+Start at the repository root.
+
+```sh
+cd voice-agent-skeleton
+python -m pip install fastapi uvicorn httpx
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/health` and expect `{"status":"ok"}`. Stop the server with Ctrl+C.
+
+</details>
+
+Keep this example local. The signature check is a placeholder and the WebSocket handler for `/media-stream` is missing.
+
+## Related project
+
+[Multi-Agent MCP](https://github.com/luissalve/multi-agent-mcp) shows how an optional research step passes notes to a writer through a separate MCP server.
+
+---
+
+[**Luis Monsalve**](https://github.com/luissalve) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/luissalve/) &nbsp;·&nbsp; [NovAIFlow](https://novaiflow.com/) &nbsp;·&nbsp; [MIT License](./LICENSE)

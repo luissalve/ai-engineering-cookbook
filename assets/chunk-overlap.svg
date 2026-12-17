@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 222" width="720" height="222" role="img" aria-labelledby="chunk-overlap-title chunk-overlap-desc">
+  <title id="chunk-overlap-title">How two chunks share 80 characters</title>
+  <desc id="chunk-overlap-desc">In a normalized 600-character document, offsets 320 through 399 belong to both chunks.</desc>
+  <rect width="720" height="222" rx="12" fill="#071e32"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="22">
+    <g fill="#c2d9e6" text-anchor="middle">
+      <text x="60" y="41">0</text>
+      <text x="380" y="41">320</text>
+      <text x="460" y="41">400</text>
+      <text x="660" y="41">600</text>
+    </g>
+    <path d="M60 58H660 M60 52V66 M380 52V66 M460 52V66 M660 52V66" fill="none" stroke="#6b96ab" stroke-width="2"/>
+    <rect x="60" y="76" width="400" height="48" rx="5" fill="#74d5c7"/>
+    <rect x="380" y="144" width="280" height="48" rx="5" fill="#a1d6e5"/>
+    <path d="M380 76H455Q460 76 460 81V124H380Z M380 149Q380 144 385 144H460V192H385Q380 192 380 187Z" fill="#ffc17e"/>
+    <g stroke="#ffc17e" stroke-width="2" stroke-dasharray="4 4">
+      <path d="M380 65V192 M460 65V192"/>
+    </g>
+    <g font-size="24" font-weight="bold" fill="#071e32">
+      <text x="80" y="108">Chunk 0</text>
+      <text x="480" y="176">Chunk 1</text>
+    </g>
+    <g fill="#ffd39d">
+      <text x="60" y="176" font-size="23">80 shared characters</text>
+      <path d="M297 168H363l-9-6v12l9-6" fill="none" stroke="#ffc17e" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
