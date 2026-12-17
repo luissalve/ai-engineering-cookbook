@@ -26,10 +26,12 @@ This skeleton defines the input schema with `zod` and validates every call befor
 This is an **illustrative skeleton**, not a published package.
 
 ```bash
-npm install
+npm ci
 npm run build
 npm start
 ```
+
+Run `npm test` to build the server and exercise `echo_upper` through a local MCP client over stdio. The tests check the installed Zod version, input validation and concurrent requests.
 
 The server speaks MCP over stdio. To try it against a real client, point Claude Desktop's MCP config (or any MCP-compatible client) at the built entry point:
 

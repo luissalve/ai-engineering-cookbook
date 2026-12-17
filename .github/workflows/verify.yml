@@ -27,3 +27,9 @@ jobs:
       - run: .test-env/bin/python -m pytest -q eval-harness/tests
       - run: node --check docs/app.mjs
       - run: node --test --experimental-test-coverage demo-tests/recipes.test.mjs
+      - name: Verify the MCP server over stdio
+        working-directory: mcp-server-boilerplate
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          node --test --experimental-test-coverage test/server.test.mjs
