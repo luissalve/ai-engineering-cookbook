@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Engineering Cookbook · Luis Monsalve</title>
+  <meta name="description" content="Edit an evaluation, split a document into overlapping chunks or test MCP input validation. All three examples run in your browser.">
+  <link rel="icon" href="book.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="book.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page mast">
+      <img src="book.svg" alt="" width="54" height="54">
+      <h1>AI Engineering <span>Cookbook</span></h1>
+    </div>
+  </header>
+  <main class="page">
+    <noscript>This interactive version needs JavaScript. You can still read the <a href="https://github.com/luissalve/ai-engineering-cookbook">source on GitHub</a>.</noscript>
+    <div class="switcher">
+      <div role="tablist" aria-label="Recipes">
+        <button role="tab" id="grade-tab" aria-controls="grade" aria-selected="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 2 2 4-5M2 16l2 2 4-5M12 6h10M12 16h10"/></svg>Evaluation
+        </button>
+        <button role="tab" id="chunks-tab" aria-controls="chunks" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="1"/><rect x="8" y="10" width="14" height="10" rx="1"/></svg>Chunking
+        </button>
+        <button role="tab" id="tool-tab" aria-controls="tool" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 3l-4 18"/></svg>MCP tool
+        </button>
+      </div>
+      <button class="reset" id="reset" aria-label="Reset current example" title="Reset current example">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg><span>Reset</span>
+      </button>
+    </div>
+
+    <section role="tabpanel" id="grade" aria-labelledby="grade-tab">
+      <div class="intro">
+        <div>
+          <h2>What counts as a pass?</h2>
+          <p>Edit a sample response or switch the matching rule. The scorer ignores letter case.</p>
+        </div>
+        <output id="score" aria-live="polite"></output>
+      </div>
+      <div class="controls">
+        <fieldset id="rule">
+          <legend class="sr">Matching rule</legend>
+          <label><input type="radio" name="rule" value="any" checked><span>Any term</span></label>
+          <label><input type="radio" name="rule" value="all"><span>All terms</span></label>
+        </fieldset>
+        <p id="rule-help">One match is enough to pass, just like in the Python example.</p>
+      </div>
+
+      <div class="columns legend" aria-hidden="true">
+        <span>Prompt</span>
+        <span>Editable response</span>
+        <span>Expected terms</span>
+        <span>Result</span>
+      </div>
+      <div id="cases"></div>
+      <template id="row-template">
+        <div class="columns case">
+          <div class="prompt">
+            <span class="small-label">Prompt</span>
+            <p></p>
+          </div>
+          <label class="response">
+            <span class="small-label">Editable response</span>
+            <textarea rows="2" maxlength="800" spellcheck="false" placeholder="Write a response"></textarea>
+          </label>
+          <div class="criteria">
+            <span class="small-label">Expected terms</span>
+            <ul class="terms"></ul>
+          </div>
+          <span class="result">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path/></svg>
+            <span></span>
+          </span>
+        </div>
+      </template>
+      <div class="lesson">
+        <h3>Try a shorter summary</h3>
+        <p>Keep only <code>pgvector</code> in the last answer and compare the two rules. Which one catches the missing database name?</p>
+        <button id="shorten">Use only “pgvector”</button>
+      </div>
+      <p class="detail">The scorer looks for text anywhere in an answer. Even “Paris is wrong” passes the first test. <a href="https://github.com/luissalve/ai-engineering-cookbook/blob/main/eval-harness/eval.py">Read the Python scorer</a></p>
+    </section>
+
+    <section role="tabpanel" id="chunks" aria-labelledby="chunks-tab" hidden>
+      <div class="intro">
+        <div>
+          <h2>Where does context carry over?</h2>
+          <p>Adjust the overlap to see which instructions reach both chunks of a warehouse note.</p>
+        </div>
+      </div>
+      <div class="chunk-controls">
+        <label>Chunk size <input id="size" type="number" min="1" max="2000" step="1" value="400" inputmode="numeric" aria-describedby="chunk-error" required></label>
+        <label>Overlap <input id="overlap" type="number" min="0" max="1999" step="1" value="80" inputmode="numeric" aria-describedby="chunk-error" required></label>
+        <p>Both values count characters. The splitter reduces each run of spaces and line breaks to one space.</p>
+      </div>
+      <p role="status" id="chunk-error"></p>
+      <div id="comparison">
+        <div class="chart">
+          <div class="chart-title">
+            <p id="stats" role="status"></p>
+            <div class="pager">
+              <button id="prev" aria-label="Previous pair"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+              <button id="next" aria-label="Next pair"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+          </div>
+          <div id="bars" aria-hidden="true"></div>
+          <span id="shared"></span>
+        </div>
+        <div id="passages"></div>
+      </div>
+      <details>
+        <summary>Edit the source document</summary>
+        <label for="source">Source text</label>
+        <textarea id="source" maxlength="2000" rows="5" aria-describedby="chunk-error"></textarea>
+      </details>
+      <p class="detail">Offsets start at zero and exclude the end position. Each window starts one stride after the last, even for a short final chunk. <a href="https://github.com/luissalve/ai-engineering-cookbook/blob/main/rag-pgvector/rag.py">Read the Python splitter</a></p>
+    </section>
+
+    <section role="tabpanel" id="tool" aria-labelledby="tool-tab" hidden>
+      <div class="intro">
+        <div>
+          <h2>What gets through the tool?</h2>
+          <p>The MCP example checks for a nonempty string before it runs <code>echo_upper</code>.</p>
+        </div>
+      </div>
+      <div class="echo">
+        <label for="echo">Text argument</label>
+        <input type="text" id="echo" value="Miami" maxlength="500" aria-describedby="echo-help" autocomplete="off">
+        <p id="echo-help">Try a different city or clear the field to see the validation error.</p>
+      </div>
+      <div class="exchange">
+        <section><h3>Tool arguments</h3><pre id="input-json"></pre></section>
+        <section><h3 id="reply-heading">Result text</h3><pre id="output-json" role="status"></pre></section>
+      </div>
+      <p class="detail">This local example mirrors the TypeScript validation rule and shows the text in the result. It does not start an MCP server. <a href="https://github.com/luissalve/ai-engineering-cookbook/blob/main/mcp-server-boilerplate/src/server.ts">Read the TypeScript handler</a></p>
+    </section>
+    <span id="announcement" class="sr" role="status"></span>
+  </main>
+  <footer class="page">
+    <p>Sample data stays in this tab. No model calls or API keys.</p>
+    <nav aria-label="Project">
+      <a href="https://github.com/luissalve/ai-engineering-cookbook">GitHub source</a>
+      <a href="https://github.com/luissalve">Luis Monsalve</a>
+    </nav>
+  </footer>
+</body>
+</html>
