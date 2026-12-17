@@ -12,6 +12,31 @@
 
 Start with a test you can run without an API key. Then explore how a tool validates its input, how a database retrieves passages, or how a voice app answers an incoming webhook. Each folder has its own setup.
 
+## Try three recipes in your browser
+
+[**Open the interactive cookbook**](https://luissalve.github.io/ai-engineering-cookbook/)
+
+[![Three editable responses with their expected terms and current scores](./docs/preview.png)](https://luissalve.github.io/ai-engineering-cookbook/)
+
+- **Evaluation** — Edit one of the three canned answers and switch between matching any term and matching all terms. The original scorer accepts any term.
+- **Chunking** — Change the size and overlap of adjacent passages. The highlighted sentence shows which instructions survive a split.
+- **MCP tool** — Enter a city name or clear the field to exercise the `echo_upper` validation rule.
+
+These browser examples run locally in JavaScript. They use sample data and do not call a model, connect to a database or start an MCP server.
+
+<details>
+<summary><strong>Run the browser logic tests</strong></summary>
+
+With Node.js 20 or later and Python 3.9 or later on your path, run the following command from the repository root.
+
+```sh
+node --test demo-tests/recipes.test.mjs
+```
+
+The tests compare the evaluation fixtures with the Python harness, check Unicode offsets and exercise invalid inputs. To view the demo locally, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [localhost](http://127.0.0.1:8000/).
+
+</details>
+
 ## Run your first evaluation
 
 With Python 3.9 or later, run these commands in a terminal.
