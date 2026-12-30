@@ -10,7 +10,7 @@
   <a href="./voice-agent-skeleton/">Voice</a>
 </p>
 
-Start with a test you can run without an API key. Then explore how a tool validates its input, how a database retrieves passages, or how a voice app answers an incoming webhook. Each folder has its own setup.
+These Python and TypeScript examples explore how to evaluate AI responses, preserve context during retrieval and validate tool inputs. The exercises make failure modes visible, including incomplete answers that pass a keyword check.
 
 ## Try three recipes in your browser
 
